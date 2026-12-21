@@ -2,6 +2,11 @@ using Kanban.Infrastructure.Data;
 using Kanban.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
+using Kanban.Application.Interfaces.Repositories;
+using Kanban.Application.Interfaces.Services;
+using Kanban.Application.Services;
+using Kanban.Infrastructure.Repositories;
 
 namespace Kanban.Api
 {
@@ -13,7 +18,39 @@ namespace Kanban.Api
 
             // Controllers and OpenAPI
             builder.Services.AddControllers();
-            builder.Services.AddOpenApi();
+
+            builder.Services.AddOpenApi(options =>
+            {
+                options.AddDocumentTransformer((document, context, cancellationToken) =>
+                {
+                    document.Components ??= new OpenApiComponents();
+
+                    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        Description = "Enter your Identity access token."
+                    };
+
+                    document.SecurityRequirements.Add(new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecurityScheme
+                        {
+                            Reference = new OpenApiReference
+                            {
+                                Type = ReferenceType.SecurityScheme,
+                                Id = "Bearer"
+                            }
+                        }] = Array.Empty<string>()
+                    });
+
+                    return Task.CompletedTask;
+                });
+            });
+
+            //DI
+            builder.Services.AddScoped<IBoardRepository, BoardRepository>();
+            builder.Services.AddScoped<IBoardService, BoardService>();
 
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
