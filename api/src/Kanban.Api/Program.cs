@@ -55,6 +55,9 @@ namespace Kanban.Api
             builder.Services.AddScoped<IBoardColumnRepository, BoardColumnRepository>();
             builder.Services.AddScoped<IBoardColumnService, BoardColumnService>();
 
+            builder.Services.AddScoped<IKanbanTaskRepository, KanbanTaskRepository>();
+            builder.Services.AddScoped<IKanbanTaskService, KanbanTaskService>();
+
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
