@@ -1,4 +1,5 @@
 ﻿using Kanban.Application.DTOs.KanbanTask;
+using Kanban.Application.DTOs.KanbanTasks;
 using Kanban.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -73,5 +74,21 @@ public class KanbanTaskController(IKanbanTaskService service) : ControllerBase
             return NotFound();
 
         return NoContent();
+    }
+
+    [HttpPatch("tasks/{id}/move")]
+    public async Task<ActionResult<KanbanTaskResponse>> MoveAsync(int id, [FromBody] MoveTaskRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+            return Unauthorized();
+
+        var task = await service.MoveAsync(id, request, userId);
+
+        if (task is null)
+            return NotFound();
+
+        return Ok(task);
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Kanban.Application.DTOs.KanbanTask;
+using Kanban.Application.DTOs.KanbanTasks;
 using Kanban.Application.Interfaces.Repositories;
 using Kanban.Application.Interfaces.Services;
 using Kanban.Domain.Entities;
@@ -97,5 +98,53 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
             CreatedAt = task.CreatedAt,
             BoardColumnId = task.BoardColumnId
         };
+    }
+
+    public async Task<KanbanTaskResponse?> MoveAsync(int id, MoveTaskRequest request, string userId)
+    {
+        var task = await taskRepository.GetByIdAsync(id);
+
+        if (task is null)
+            return null;
+
+        var sourceColumn = await columnRepository.GetByIdAsync(task.BoardColumnId);
+        var destinationColumn = await columnRepository.GetByIdAsync(request.DestinationColumnId);
+
+        if (sourceColumn is null || destinationColumn is null)
+            return null;
+
+        if (sourceColumn.BoardId != destinationColumn.BoardId)
+            return null;
+
+        if (!await HasBoardAccessAsync(sourceColumn.BoardId, userId))
+            return null;
+
+        var sourceTasks = await taskRepository.GetAllByColumnIdAsync(sourceColumn.Id);
+
+        var destinationTasks = sourceColumn.Id == destinationColumn.Id
+            ? sourceTasks
+            : await taskRepository.GetAllByColumnIdAsync(destinationColumn.Id);
+
+        sourceTasks.RemoveAll(t => t.Id == task.Id);
+
+        var position = Math.Clamp(request.Position, 0, destinationTasks.Count);
+
+        destinationTasks.Insert(position, task);
+
+        task.BoardColumnId = destinationColumn.Id;
+
+        for (int i = 0; i < sourceTasks.Count; i++)
+        {
+            sourceTasks[i].Position = i;
+        }
+
+        for (int i = 0; i < destinationTasks.Count; i++)
+        {
+            destinationTasks[i].Position = i;
+        }
+
+        await taskRepository.SaveChangesAsync();
+
+        return DtoResponseMapper(task);
     }
 }
