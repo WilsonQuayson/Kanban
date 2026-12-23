@@ -12,7 +12,6 @@ namespace Kanban.Application.DTOs.Boards
     {
         [Required]
         [MaxLength(100)]
-        [RegularExpression(@".*\S.*", ErrorMessage = "Board name cannot be empty or whitespace.")]
         public string Name { get; set; } = string.Empty;
 
         public string? Description { get; set; }

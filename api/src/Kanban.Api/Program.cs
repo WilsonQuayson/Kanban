@@ -52,6 +52,9 @@ namespace Kanban.Api
             builder.Services.AddScoped<IBoardRepository, BoardRepository>();
             builder.Services.AddScoped<IBoardService, BoardService>();
 
+            builder.Services.AddScoped<IBoardColumnRepository, BoardColumnRepository>();
+            builder.Services.AddScoped<IBoardColumnService, BoardColumnService>();
+
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
