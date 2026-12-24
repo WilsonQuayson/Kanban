@@ -15,5 +15,6 @@ namespace Kanban.Application.Interfaces.Services
         Task<KanbanTaskResponse?> UpdateAsync(int id, KanbanTaskRequest request, string userId);
         Task<bool> DeleteAsync(int id, string userId);
         Task<KanbanTaskResponse?> MoveAsync(int id, MoveTaskRequest request, string userId);
+        Task<KanbanTaskResponse?> UpdateAssigneeAsync(int id, UpdateTaskAssigneeRequest request, string userId);
     }
 }

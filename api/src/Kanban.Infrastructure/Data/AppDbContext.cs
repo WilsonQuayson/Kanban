@@ -53,5 +53,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             .WithMany(u => u.BoardMemberships)
             .HasForeignKey(bm => bm.UserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // KanbanTask
+        modelBuilder.Entity<KanbanTask>()
+            .HasOne<ApplicationUser>()
+            .WithMany(u => u.AssignedTasks)
+            .HasForeignKey(t => t.AssignedUserId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -12,5 +12,6 @@ namespace Kanban.Infrastructure.Identity
     {
         public ICollection<BoardMember> BoardMemberships { get; set; } = [];
         public ICollection<Board> OwnedBoards { get; set; } = [];
+        public ICollection<KanbanTask> AssignedTasks { get; set; } = [];
     }
 }

@@ -14,5 +14,7 @@ namespace Kanban.Application.DTOs.KanbanTask
         public int Position { get; set; }
         public DateTime CreatedAt { get; set; }
         public int BoardColumnId { get; set; }
+
+        public string? AssignedUserId { get; set; }
     }
 }

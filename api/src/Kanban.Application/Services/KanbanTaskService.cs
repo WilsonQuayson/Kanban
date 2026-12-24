@@ -96,7 +96,8 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
             Description = task.Description,
             Position = task.Position,
             CreatedAt = task.CreatedAt,
-            BoardColumnId = task.BoardColumnId
+            BoardColumnId = task.BoardColumnId,
+            AssignedUserId = task.AssignedUserId
         };
     }
 
@@ -142,6 +143,44 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
         {
             destinationTasks[i].Position = i;
         }
+
+        await taskRepository.SaveChangesAsync();
+
+        return DtoResponseMapper(task);
+    }
+
+    public async Task<KanbanTaskResponse?> UpdateAssigneeAsync(int id, UpdateTaskAssigneeRequest request, string userId)
+    {
+        var task = await taskRepository.GetByIdAsync(id);
+
+        if (task is null)
+            return null;
+
+        var column = await columnRepository.GetByIdAsync(task.BoardColumnId);
+
+        if (column is null)
+            return null;
+
+        var board = await boardRepository.GetByIdAsync(column.BoardId);
+
+        if (board is null)
+            return null;
+
+        var hasAccess = board.OwnerId == userId || board.Members.Any(m => m.UserId == userId);
+
+        if (!hasAccess)
+            return null;
+
+        if (request.UserId is not null)
+        {
+            var isValidAssignee = board.OwnerId == request.UserId ||
+                board.Members.Any(m => m.UserId == request.UserId);
+
+            if (!isValidAssignee)
+                return null;
+        }
+
+        task.AssignedUserId = request.UserId;
 
         await taskRepository.SaveChangesAsync();
 

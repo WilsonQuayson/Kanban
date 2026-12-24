@@ -16,8 +16,9 @@ namespace Kanban.Domain.Entities
 
 
         public int BoardColumnId { get; set; }
-
         public BoardColumn BoardColumn { get; set; } = null!;
+
+        public string? AssignedUserId { get; set; }
 
     }
 }

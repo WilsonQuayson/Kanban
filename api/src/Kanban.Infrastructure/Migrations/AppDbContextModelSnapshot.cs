@@ -99,6 +99,9 @@ namespace Kanban.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AssignedUserId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("BoardColumnId")
                         .HasColumnType("int");
 
@@ -116,6 +119,8 @@ namespace Kanban.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedUserId");
 
                     b.HasIndex("BoardColumnId");
 
@@ -359,6 +364,11 @@ namespace Kanban.Infrastructure.Migrations
 
             modelBuilder.Entity("Kanban.Domain.Entities.KanbanTask", b =>
                 {
+                    b.HasOne("Kanban.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany("AssignedTasks")
+                        .HasForeignKey("AssignedUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Kanban.Domain.Entities.BoardColumn", "BoardColumn")
                         .WithMany("KanbanTasks")
                         .HasForeignKey("BoardColumnId")
@@ -433,6 +443,8 @@ namespace Kanban.Infrastructure.Migrations
 
             modelBuilder.Entity("Kanban.Infrastructure.Identity.ApplicationUser", b =>
                 {
+                    b.Navigation("AssignedTasks");
+
                     b.Navigation("BoardMemberships");
 
                     b.Navigation("OwnedBoards");

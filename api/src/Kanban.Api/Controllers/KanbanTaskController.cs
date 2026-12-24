@@ -91,4 +91,20 @@ public class KanbanTaskController(IKanbanTaskService service) : ControllerBase
 
         return Ok(task);
     }
+
+    [HttpPatch("tasks/{id}/assignee")]
+    public async Task<ActionResult<KanbanTaskResponse>> UpdateAssigneeAsync(int id, [FromBody] UpdateTaskAssigneeRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+            return Unauthorized();
+
+        var task = await service.UpdateAssigneeAsync(id, request, userId);
+
+        if (task is null)
+            return NotFound();
+
+        return Ok(task);
+    }
 }
