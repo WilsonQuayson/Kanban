@@ -73,7 +73,19 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
         if (column is null || !await HasBoardAccessAsync(column.BoardId, userId))
             return false;
 
+        var tasks = await taskRepository.GetAllByColumnIdAsync(column.Id);
+
         taskRepository.Delete(task);
+
+        var remainingTasks = tasks
+            .Where(t => t.Id != id)
+            .ToList();
+
+        for (int i = 0; i < remainingTasks.Count; i++)
+        {
+            remainingTasks[i].Position = i;
+        }
+
         await taskRepository.SaveChangesAsync();
 
         return true;
