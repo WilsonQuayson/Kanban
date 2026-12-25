@@ -42,6 +42,22 @@ namespace Kanban.Api.Controllers
             return Ok(board);
         }
 
+        [HttpGet("{id}/details")]
+        public async Task<ActionResult<BoardDetailsResponse>> GetDetailsAsync(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (userId is null)
+                return Unauthorized();
+
+            var board = await service.GetDetailsAsync(id, userId);
+
+            if (board is null)
+                return NotFound();
+
+            return Ok(board);
+        }
+
         [HttpPost]
         public async Task<ActionResult<BoardResponse>> CreateAsync([FromBody] BoardRequest request)
         {

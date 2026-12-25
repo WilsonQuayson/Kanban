@@ -15,5 +15,6 @@ namespace Kanban.Application.Interfaces.Services
         Task<BoardResponse> CreateAsync(BoardRequest request, string userId);
         Task<BoardResponse?> UpdateAsync(int id, BoardRequest request, string userId);
         Task<bool> DeleteAsync(int id, string userId);
+        Task<BoardDetailsResponse?> GetDetailsAsync(int boardId, string userId);
     }
 }

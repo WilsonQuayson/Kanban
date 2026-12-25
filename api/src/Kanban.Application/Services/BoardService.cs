@@ -1,5 +1,6 @@
 ﻿using Kanban.Application.DTOs.Board;
 using Kanban.Application.DTOs.Boards;
+using Kanban.Application.DTOs.KanbanTask;
 using Kanban.Application.Interfaces.Repositories;
 using Kanban.Application.Interfaces.Services;
 using Kanban.Domain.Entities;
@@ -7,7 +8,7 @@ using Kanban.Domain.Entities;
 
 namespace Kanban.Application.Services
 {
-    public class BoardService(IBoardRepository repository) : IBoardService
+    public class BoardService(IBoardRepository repository, IBoardColumnRepository columnRepository, IKanbanTaskRepository taskRepository) : IBoardService
     {
         public async Task<BoardResponse> CreateAsync(BoardRequest request, string userId)
         {
@@ -92,6 +93,58 @@ namespace Kanban.Application.Services
                 Description = board.Description,
                 CreatedAt = board.CreatedAt,
                 OwnerId = board.OwnerId
+            };
+        }
+
+        public async Task<BoardDetailsResponse?> GetDetailsAsync(int boardId, string userId)
+        {
+            var board = await repository.GetByIdAsync(boardId);
+
+            if (board is null)
+                return null;
+
+            var hasAccess = board.OwnerId == userId ||
+                board.Members.Any(m => m.UserId == userId);
+
+            if (!hasAccess)
+                return null;
+
+            var columns = await columnRepository.GetAllByBoardIdAsync(boardId);
+            var tasks = await taskRepository.GetAllByBoardIdAsync(boardId);
+
+            var tasksByColumn = tasks
+                .GroupBy(t => t.BoardColumnId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            return new BoardDetailsResponse
+            {
+                Id = board.Id,
+                Name = board.Name,
+                Description = board.Description,
+                CreatedAt = board.CreatedAt,
+                OwnerId = board.OwnerId,
+
+                Columns = columns.Select(column => new BoardColumnDetailsResponse
+                {
+                    Id = column.Id,
+                    Name = column.Name,
+                    Position = column.Position,
+                    BoardId = column.BoardId,
+
+                    Tasks = tasksByColumn
+                        .GetValueOrDefault(column.Id, [])
+                        .Select(task => new KanbanTaskResponse
+                        {
+                            Id = task.Id,
+                            Title = task.Title,
+                            Description = task.Description,
+                            Position = task.Position,
+                            CreatedAt = task.CreatedAt,
+                            BoardColumnId = task.BoardColumnId,
+                            AssignedUserId = task.AssignedUserId
+                        })
+                        .ToList()
+                }).ToList()
             };
         }
     }

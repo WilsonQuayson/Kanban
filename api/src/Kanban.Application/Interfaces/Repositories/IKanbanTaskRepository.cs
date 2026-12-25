@@ -15,5 +15,6 @@ namespace Kanban.Application.Interfaces.Repositories
         void Add(KanbanTask task);
         void Delete(KanbanTask task);
         Task SaveChangesAsync();
+        Task<List<KanbanTask>> GetAllByBoardIdAsync(int boardId);
     }
 }

@@ -44,4 +44,12 @@ public class KanbanTaskRepository(AppDbContext context) : IKanbanTaskRepository
     {
         await context.SaveChangesAsync();
     }
+
+    public async Task<List<KanbanTask>> GetAllByBoardIdAsync(int boardId)
+    {
+        return await context.KanbanTasks
+            .Where(t => t.BoardColumn.BoardId == boardId)
+            .OrderBy(t => t.Position)
+            .ToListAsync();
+    }
 }
