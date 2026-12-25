@@ -48,6 +48,11 @@ namespace Kanban.Api
                 });
             });
 
+            builder.Services.Configure<IdentityOptions>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+            });
+
             //DI
             builder.Services.AddScoped<IBoardRepository, BoardRepository>();
             builder.Services.AddScoped<IBoardService, BoardService>();
@@ -57,6 +62,9 @@ namespace Kanban.Api
 
             builder.Services.AddScoped<IKanbanTaskRepository, KanbanTaskRepository>();
             builder.Services.AddScoped<IKanbanTaskService, KanbanTaskService>();
+
+            builder.Services.AddScoped<IBoardMemberRepository, BoardMemberRepository>();
+            builder.Services.AddScoped<IBoardMemberService, BoardMemberService>();
 
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
