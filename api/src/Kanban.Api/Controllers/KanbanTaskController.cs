@@ -1,4 +1,5 @@
-﻿using Kanban.Application.DTOs.KanbanTask;
+﻿using Kanban.Application.Common;
+using Kanban.Application.DTOs.KanbanTask;
 using Kanban.Application.DTOs.KanbanTasks;
 using Kanban.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -84,12 +85,17 @@ public class KanbanTaskController(IKanbanTaskService service) : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        var task = await service.MoveAsync(id, request, userId);
+        var result = await service.MoveAsync(id, request, userId);
 
-        if (task is null)
-            return NotFound();
+        if (result.IsSuccess)
+            return Ok(result.Value);
 
-        return Ok(task);
+        return result.Error switch
+        {
+            ErrorType.Validation => BadRequest(new { message = result.Message }),
+            ErrorType.Conflict => Conflict(new { message = result.Message }),
+            _ => NotFound(new { message = result.Message })
+        };
     }
 
     [HttpPatch("tasks/{id}/assignee")]
@@ -100,11 +106,16 @@ public class KanbanTaskController(IKanbanTaskService service) : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        var task = await service.UpdateAssigneeAsync(id, request, userId);
+        var result = await service.UpdateAssigneeAsync(id, request, userId);
 
-        if (task is null)
-            return NotFound();
+        if (result.IsSuccess)
+            return Ok(result.Value);
 
-        return Ok(task);
+        return result.Error switch
+        {
+            ErrorType.Validation => BadRequest(new { message = result.Message }),
+            ErrorType.Conflict => Conflict(new { message = result.Message }),
+            _ => NotFound(new { message = result.Message })
+        };
     }
 }

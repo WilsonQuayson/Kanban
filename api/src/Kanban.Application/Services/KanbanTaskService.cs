@@ -1,4 +1,5 @@
-﻿using Kanban.Application.DTOs.KanbanTask;
+﻿using Kanban.Application.Common;
+using Kanban.Application.DTOs.KanbanTask;
 using Kanban.Application.DTOs.KanbanTasks;
 using Kanban.Application.Interfaces.Repositories;
 using Kanban.Application.Interfaces.Services;
@@ -113,24 +114,43 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
         };
     }
 
-    public async Task<KanbanTaskResponse?> MoveAsync(int id, MoveTaskRequest request, string userId)
+public async Task<Result<KanbanTaskResponse>> MoveAsync(int id, MoveTaskRequest request, string userId)
     {
         var task = await taskRepository.GetByIdAsync(id);
 
         if (task is null)
-            return null;
+        {
+            return Result<KanbanTaskResponse>.Failure(
+                ErrorType.NotFound,
+                "Task or destination column not found."
+            );
+        }
 
         var sourceColumn = await columnRepository.GetByIdAsync(task.BoardColumnId);
         var destinationColumn = await columnRepository.GetByIdAsync(request.DestinationColumnId);
 
         if (sourceColumn is null || destinationColumn is null)
-            return null;
+        {
+            return Result<KanbanTaskResponse>.Failure(
+                ErrorType.NotFound,
+                "Task or destination column not found."
+            );
+        }
+
 
         if (sourceColumn.BoardId != destinationColumn.BoardId)
-            return null;
+        {
+            return Result<KanbanTaskResponse>.Failure(
+                ErrorType.Validation,
+                "Tasks cannot be moved between different boards."
+            );
+        }
 
         if (!await HasBoardAccessAsync(sourceColumn.BoardId, userId))
-            return null;
+            return Result<KanbanTaskResponse>.Failure(
+                ErrorType.NotFound,
+                "Task or destination column not found."
+            );
 
         var sourceTasks = await taskRepository.GetAllByColumnIdAsync(sourceColumn.Id);
 
@@ -158,30 +178,31 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
 
         await taskRepository.SaveChangesAsync();
 
-        return DtoResponseMapper(task);
+        return Result<KanbanTaskResponse>.Success(DtoResponseMapper(task));
     }
 
-    public async Task<KanbanTaskResponse?> UpdateAssigneeAsync(int id, UpdateTaskAssigneeRequest request, string userId)
+    public async Task<Result<KanbanTaskResponse>> UpdateAssigneeAsync(int id, UpdateTaskAssigneeRequest request, string userId)
     {
         var task = await taskRepository.GetByIdAsync(id);
 
         if (task is null)
-            return null;
+            return Result<KanbanTaskResponse>.Failure(ErrorType.NotFound, "Task not found.");
 
         var column = await columnRepository.GetByIdAsync(task.BoardColumnId);
 
         if (column is null)
-            return null;
+            return Result<KanbanTaskResponse>.Failure(ErrorType.NotFound, "Task not found.");
 
         var board = await boardRepository.GetByIdAsync(column.BoardId);
 
         if (board is null)
-            return null;
+            return Result<KanbanTaskResponse>.Failure(ErrorType.NotFound, "Board not found.");
 
-        var hasAccess = board.OwnerId == userId || board.Members.Any(m => m.UserId == userId);
+        var hasAccess = board.OwnerId == userId ||
+            board.Members.Any(m => m.UserId == userId);
 
         if (!hasAccess)
-            return null;
+            return Result<KanbanTaskResponse>.Failure(ErrorType.NotFound, "Task not found.");
 
         if (request.UserId is not null)
         {
@@ -189,13 +210,18 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
                 board.Members.Any(m => m.UserId == request.UserId);
 
             if (!isValidAssignee)
-                return null;
+            {
+                return Result<KanbanTaskResponse>.Failure(
+                    ErrorType.Validation,
+                    "The selected user is not a member of this board."
+                );
+            }
         }
 
         task.AssignedUserId = request.UserId;
 
         await taskRepository.SaveChangesAsync();
 
-        return DtoResponseMapper(task);
+        return Result<KanbanTaskResponse>.Success(DtoResponseMapper(task));
     }
 }
