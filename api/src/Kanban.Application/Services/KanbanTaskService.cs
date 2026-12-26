@@ -114,7 +114,7 @@ public class KanbanTaskService(IKanbanTaskRepository taskRepository, IBoardColum
         };
     }
 
-public async Task<Result<KanbanTaskResponse>> MoveAsync(int id, MoveTaskRequest request, string userId)
+    public async Task<Result<KanbanTaskResponse>> MoveAsync(int id, MoveTaskRequest request, string userId)
     {
         var task = await taskRepository.GetByIdAsync(id);
 
